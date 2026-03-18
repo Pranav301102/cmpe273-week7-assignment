@@ -1,0 +1,50 @@
+services:
+  registry-svc:
+    build: ./registry-svc
+    ports:
+      - "8000:8000"
+    networks:
+      - workshop-net
+
+  product-svc-1:
+    build: ./product-svc
+    environment:
+      INSTANCE_ID: product-svc-1
+      INSTANCE_HOST: product-svc-1
+      INSTANCE_PORT: "8000"
+      REGISTRY_URL: http://registry-svc:8000
+    ports:
+      - "8001:8000"
+    depends_on:
+      - registry-svc
+    networks:
+      - workshop-net
+
+  product-svc-2:
+    build: ./product-svc
+    environment:
+      INSTANCE_ID: product-svc-2
+      INSTANCE_HOST: product-svc-2
+      INSTANCE_PORT: "8000"
+      REGISTRY_URL: http://registry-svc:8000
+    ports:
+      - "8002:8000"
+    depends_on:
+      - registry-svc
+    networks:
+      - workshop-net
+
+  client:
+    build: ./client
+    environment:
+      REGISTRY_URL: http://registry-svc:8000
+    depends_on:
+      - product-svc-1
+      - product-svc-2
+    restart: "no"
+    networks:
+      - workshop-net
+
+networks:
+  workshop-net:
+    driver: bridge

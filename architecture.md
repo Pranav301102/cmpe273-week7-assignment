@@ -1,57 +1,33 @@
 # Architecture Diagram — Microservice with Service Discovery
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        Docker Bridge Network (workshop-net)          │
-│                                                                      │
-│   ┌──────────────────┐          ┌──────────────────┐                │
-│   │  product-svc-1   │          │  product-svc-2   │                │
-│   │  port: 8001      │          │  port: 8002      │                │
-│   │                  │          │                  │                │
-│   │  GET /product/id │          │  GET /product/id │                │
-│   │  GET /health     │          │  GET /health     │                │
-│   └────────┬─────────┘          └────────┬─────────┘                │
-│            │                             │                          │
-│            │  POST /register             │  POST /register          │
-│            │  POST /heartbeat (10s)      │  POST /heartbeat (10s)   │
-│            │                             │                          │
-│            └──────────────┬──────────────┘                          │
-│                           │                                         │
-│                           ▼                                         │
-│                  ┌─────────────────┐                                │
-│                  │  registry-svc   │                                │
-│                  │  port: 8000     │                                │
-│                  │                 │                                │
-│                  │  POST /register │ ◄── instances self-register    │
-│                  │  POST /heartbeat│ ◄── keep-alive every 10s       │
-│                  │  GET  /services │ ◄── client queries this        │
-│                  │  DEL  /deregist │ ◄── graceful shutdown          │
-│                  │                 │                                │
-│                  │  [in-memory]    │                                │
-│                  │  TTL: 30s       │                                │
-│                  └────────▲────────┘                                │
-│                           │                                         │
-│              GET /services/product                                  │
-│              (returns list of healthy instances)                    │
-│                           │                                         │
-│                  ┌────────┴────────┐                                │
-│                  │     client      │                                │
-│                  │                 │                                │
-│                  │ 1. Discover     │                                │
-│                  │ 2. random.choice│                                │
-│                  │ 3. Call 10x     │                                │
-│                  └─────────────────┘                                │
-└─────────────────────────────────────────────────────────────────────┘
+```mermaid
+graph TD
+    subgraph net["Docker Bridge Network (workshop-net)"]
+        subgraph products["Product Services"]
+            P1["product-svc-1\nport 8001\nGET /product/:id\nGET /health"]
+            P2["product-svc-2\nport 8002\nGET /product/:id\nGET /health"]
+        end
 
-Flow:
-  ① registry-svc starts
-  ② product-svc-1 and product-svc-2 POST /register → registry-svc
-  ③ Both services send heartbeat every 10s to stay alive
-  ④ client asks GET /services/product → gets list of 2 instances
-  ⑤ client picks a RANDOM instance and calls GET /product/42
-  ⑥ product-svc responds with {"served_by": "product-svc-1"} (visible!)
-  ⑦ client repeats 10 times, prints load distribution summary
+        R["registry-svc\nport 8000\n\nPOST /register\nPOST /heartbeat\nGET  /services\nDEL  /deregister\n\n[in-memory · TTL 30s]"]
+
+        C["client\n\n① GET /services/product\n② random.choice(instances)\n③ call 10×"]
+
+        P1 -- "POST /register\nPOST /heartbeat every 10s" --> R
+        P2 -- "POST /register\nPOST /heartbeat every 10s" --> R
+        C -- "GET /services/product\n(healthy instance list)" --> R
+        C -- "GET /product/42\n(random pick)" --> P1
+        C -- "GET /product/42\n(random pick)" --> P2
+    end
 ```
+
+**Flow:**
+1. `registry-svc` starts and waits for registrations
+2. `product-svc-1` and `product-svc-2` POST `/register` on startup
+3. Both services send `/heartbeat` every 10s to stay alive (TTL = 30s)
+4. `client` calls `GET /services/product` → receives list of healthy instances
+5. `client` picks a random instance (`random.choice`) and calls `GET /product/42`
+6. Response includes `{"served_by": "product-svc-1"}` so load distribution is visible
+7. Repeats 10× and prints a summary
 
 ## Component Responsibilities
 

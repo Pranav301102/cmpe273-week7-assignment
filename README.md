@@ -4,7 +4,7 @@ Demonstrates service registration, heartbeat-based health, and client-side disco
 
 ## Demo
 
-[Screen Recording — full demo walkthrough](Screen%20Recording%202026-03-19%20at%2010.05.34%E2%80%AFPM.mov)
+[Screen Recording — full demo walkthrough](https://drive.google.com/file/d/1ZLSWMv_8Galdd5gg8yUKR4c85HgYufBv/view?usp=sharing)
 
 ## Architecture
 

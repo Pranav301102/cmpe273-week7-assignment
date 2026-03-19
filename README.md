@@ -2,6 +2,10 @@
 
 Demonstrates service registration, heartbeat-based health, and client-side discovery with random load balancing.
 
+## Demo
+
+[Screen Recording — full demo walkthrough](Screen%20Recording%202026-03-19%20at%2010.05.34%E2%80%AFPM.mov)
+
 ## Architecture
 
 See [architecture.md](architecture.md) for the full diagram.
